@@ -72,6 +72,17 @@
             <p class="text-sm text-base-content/60 ml-14">Show individual location points</p>
           </div>
 
+          <!-- Data Sources (populated by JS from /api/v1/points/sources + enabled_sources setting) -->
+          <div class="ml-14 space-y-2" data-maps--maplibre-target="sourcesContainer" style="display: none;">
+            <label class="label py-1">
+              <span class="label-text text-xs font-medium">Data Sources</span>
+            </label>
+            <div class="flex flex-wrap gap-2 text-xs" data-maps--maplibre-target="sourcesList">
+              <!-- JS injects checkboxes here, e.g. owntracks / overland / api -->
+            </div>
+            <p class="text-[10px] text-base-content/50">Select one or more sources. Points are colored by origin.</p>
+          </div>
+
           <div class="divider"></div>
 
           <!-- Routes Layer -->

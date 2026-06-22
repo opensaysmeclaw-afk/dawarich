@@ -26,6 +26,11 @@ class Api::V1::PointsController < ApiController
              .without_raw_data
              .where(timestamp: start_at..end_at)
 
+    if params[:sources].present?
+      requested = params[:sources].to_s.split(",").map(&:strip).reject(&:blank?)
+      points = points.where(source: requested) if requested.any?
+    end
+
     if params[:min_longitude].present? && params[:max_longitude].present? &&
        params[:min_latitude].present? && params[:max_latitude].present?
       bbox = parse_bbox(params)

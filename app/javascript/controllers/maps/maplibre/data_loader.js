@@ -77,9 +77,11 @@ export class DataLoader {
    * Used by ensurePointsLoaded() for lazy-loading point-dependent layers.
    */
   async fetchPointsData(startDate, endDate) {
+    const sources = this.settings?.enabledSources || null
     const result = await this.api.fetchAllPoints({
       start_at: startDate,
       end_at: endDate,
+      sources: sources && sources.length ? sources : null,
     })
     const points = result.points
     const pointsGeoJSON = pointsToGeoJSON(points)
@@ -153,10 +155,12 @@ export class DataLoader {
 
     // Start ALL core fetches in parallel for better progress granularity.
     performanceMonitor.mark("fetch-points")
+    const sources = this.settings?.enabledSources || null
     const pointsPromise = needsPoints
       ? this.api.fetchAllPoints({
           start_at: startDate,
           end_at: endDate,
+          sources: sources && sources.length ? sources : null,
           onProgress: counter
             ? ({ loaded }) => counter.update("points", loaded)
             : null,

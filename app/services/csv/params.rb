@@ -32,6 +32,7 @@ module Csv
         tracker_id: field_value(:tracker_id),
         user_id: @user_id,
         import_id: @import_id,
+        source: "import",
         created_at: Time.current,
         updated_at: Time.current
       }

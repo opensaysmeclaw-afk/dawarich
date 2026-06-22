@@ -411,10 +411,17 @@ export class LayerManager {
         apiClient: this.api,
         layerManager: this,
         styleName: this.settings.mapStyle,
+        enabledSources: this.settings?.enabledSources || null,
       })
       this.layers.pointsLayer.add(pointsGeoJSON)
     } else {
       this.layers.pointsLayer.update(pointsGeoJSON)
+    }
+
+    // Apply source filter client-side after (re)loading points data
+    const enabledSources = this.settings?.enabledSources
+    if (enabledSources && enabledSources.length > 0 && this.layers.pointsLayer?.filterBySources) {
+      this.layers.pointsLayer.filterBySources(enabledSources)
     }
   }
 

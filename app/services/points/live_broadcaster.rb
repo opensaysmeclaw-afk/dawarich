@@ -64,7 +64,8 @@ class Points::LiveBroadcaster
         result['timestamp'].to_s,
         payload[:velocity].to_s,
         result['id'].to_s,
-        ''
+        (payload[:country_name] || ''),
+        (payload[:source] || '')
       ]
     )
   end

@@ -23,6 +23,7 @@ FactoryBot.define do
     raw_data        { '' }
     tracker_id      { 'MyString' }
     import_id       { '' }
+    source          { nil }
     city            { nil }
     reverse_geocoded_at { nil }
     course          { nil }

@@ -21,6 +21,7 @@ const DEFAULT_SETTINGS = {
   stayMaxGapMinutes: 60,
   gpsFilteringEnabled: true,
   gpsAccuracyThreshold: 100,
+  enabledSources: null,
   transportationExpertMode: false,
   enabledTransportationModes: [
     "unknown",
@@ -87,6 +88,7 @@ const BACKEND_SETTINGS_MAP = {
   stayMaxGapMinutes: "stay_max_gap_minutes",
   gpsFilteringEnabled: "gps_filtering_enabled",
   gpsAccuracyThreshold: "gps_accuracy_threshold",
+  enabledSources: "enabled_sources",
   transportationExpertMode: "transportation_expert_mode",
   enabledTransportationModes: "enabled_transportation_modes",
   transportationThresholds: "transportation_thresholds",

@@ -17,7 +17,7 @@ class Overland::PointsCreator
     payload = data
               .compact
               .reject { |location| location[:lonlat].nil? || location[:timestamp].nil? }
-              .map { |location| location.merge(user_id:) }
+              .map { |location| location.merge(user_id:, source: "overland") }
               .uniq { |location| Point.dedup_key(location) }
 
     result = upsert_points(payload)

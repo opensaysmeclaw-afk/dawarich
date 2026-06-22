@@ -25,6 +25,7 @@ class Geojson::Importer
       point.merge(
         user_id: user_id,
         import_id: import.id,
+        source: "import",
         created_at: Time.current,
         updated_at: Time.current
       )

@@ -13,7 +13,7 @@ export class ApiClient {
    * @param {Object} options - { start_at, end_at, page, per_page }
    * @returns {Promise<Object>} { points, currentPage, totalPages }
    */
-  async fetchPoints({ start_at, end_at, page = 1, per_page = 1000, signal }) {
+  async fetchPoints({ start_at, end_at, page = 1, per_page = 1000, sources = null, signal }) {
     const params = new URLSearchParams({
       start_at,
       end_at,
@@ -22,6 +22,10 @@ export class ApiClient {
       slim: "true",
       order: "asc",
     })
+
+    if (sources && sources.length > 0) {
+      params.set("sources", sources.join(","))
+    }
 
     const response = await fetch(`${this.baseURL}/points?${params}`, {
       headers: this.getHeaders(),
@@ -47,6 +51,23 @@ export class ApiClient {
         10,
       ),
     }
+  }
+
+  /**
+   * Fetch available data sources for the current user (for source filtering UI)
+   * @returns {Promise<string[]>}
+   */
+  async fetchSources() {
+    const response = await fetch(`${this.baseURL}/points/sources`, {
+      headers: this.getHeaders(),
+    })
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch sources: ${response.statusText}`)
+    }
+
+    const data = await response.json()
+    return data.sources || []
   }
 
   /**
@@ -83,6 +104,7 @@ export class ApiClient {
   async fetchAllPoints({
     start_at,
     end_at,
+    sources = null,
     onProgress = null,
     onBatch = null,
     maxConcurrent = 3,
@@ -103,6 +125,7 @@ export class ApiClient {
       end_at,
       page: 1,
       per_page: 1000,
+      sources,
     })
     const totalPages = firstPage.totalPages
     const totalPointsInRange = firstPage.totalPointsInRange
@@ -152,7 +175,7 @@ export class ApiClient {
 
       // Fetch batch in parallel
       const batchPromises = batch.map((page) =>
-        this.fetchPoints({ start_at, end_at, page, per_page: 1000 }).then(
+        this.fetchPoints({ start_at, end_at, page, per_page: 1000, sources }).then(
           (result) => ({ page, points: result.points }),
         ),
       )

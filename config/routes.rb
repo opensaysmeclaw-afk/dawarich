@@ -360,6 +360,7 @@ Rails.application.routes.draw do
 
       namespace :points do
         get 'tracked_months', to: 'tracked_months#index'
+        resources :sources, only: :index
       end
 
       resources :photos, only: %i[index] do

@@ -20,6 +20,7 @@ export function pointsToGeoJSON(points) {
         accuracy: point.accuracy,
         velocity: point.velocity,
         country_name: point.country_name,
+        source: point.source,
       },
     })),
   }

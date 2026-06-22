@@ -14,7 +14,7 @@ class OwnTracks::PointCreator
     parsed_params = OwnTracks::Params.new(params).call
     return [] if parsed_params.blank?
 
-    payload = parsed_params.merge(user_id:)
+    payload = parsed_params.merge(user_id:, source: "owntracks")
     return [] if payload[:timestamp].nil? || payload[:lonlat].nil?
 
     result = upsert_points([payload])

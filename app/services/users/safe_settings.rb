@@ -66,7 +66,8 @@ class Users::SafeSettings
     'visit_min_points' => 3,
     'visit_min_duration_minutes' => 5,
     'visit_density_fill_enabled' => true,
-    'stay_max_gap_minutes' => 60
+    'stay_max_gap_minutes' => 60,
+    'enabled_sources' => nil
   }.freeze
 
   GPS_ACCURACY_THRESHOLD_MIN = 50
@@ -117,7 +118,8 @@ class Users::SafeSettings
       visit_min_points: visit_min_points,
       visit_min_duration_minutes: visit_min_duration_minutes,
       visit_density_fill_enabled: visit_density_fill_enabled?,
-      stay_max_gap_minutes: stay_max_gap_minutes
+      stay_max_gap_minutes: stay_max_gap_minutes,
+      enabled_sources: enabled_sources
     }
   end
 
@@ -339,6 +341,10 @@ class Users::SafeSettings
 
   def stay_max_gap_minutes
     settings['stay_max_gap_minutes'].to_i.clamp(5, 720)
+  end
+
+  def enabled_sources
+    settings['enabled_sources']
   end
 
   private

@@ -41,6 +41,9 @@ export class SettingsController {
       this.controller.dataLoader.updateSettings(this.settings)
     }
 
+    // Populate source filters (non-blocking)
+    this.fetchAndSyncSources().catch(() => {})
+
     return this.settings
   }
 
@@ -1456,6 +1459,139 @@ export class SettingsController {
     } catch (error) {
       console.error("[Settings] recalculateUserData failed:", error)
       Toast.error("Could not queue recalculation. Please try again.")
+    }
+  }
+
+  /**
+   * Fetch available sources and render toggles in the panel.
+   * Called after settings load.
+   */
+  async fetchAndSyncSources() {
+    const controller = this.controller
+    const container = controller.element.querySelector('[data-maps--maplibre-target="sourcesContainer"]')
+    const list = controller.element.querySelector('[data-maps--maplibre-target="sourcesList"]')
+    if (!container || !list) return
+
+    try {
+      const sources = await (controller.apiClient || controller.dataLoader?.api || new (await import("maps_maplibre/services/api_client.js")).ApiClient(this.controller.apiKeyValue)).fetchSources?.() || []
+      if (!sources || sources.length === 0) {
+        container.style.display = "none"
+        return
+      }
+
+      container.style.display = "block"
+      list.innerHTML = ""
+
+      // Add convenient select all / none buttons (only once)
+      let controls = list.parentNode.querySelector('.sources-controls')
+      if (!controls) {
+        controls = document.createElement("div")
+        controls.className = "sources-controls flex gap-1 mb-1 text-xs"
+        controls.innerHTML = `
+          <button type="button" class="btn btn-xs btn-ghost" data-action="all">All</button>
+          <button type="button" class="btn btn-xs btn-ghost" data-action="none">None</button>
+        `
+        list.parentNode.insertBefore(controls, list)
+
+        controls.querySelector('[data-action="all"]').addEventListener("click", () => {
+          sources.forEach(s => {
+            const cb = document.getElementById(`src-${s}`)
+            if (cb && !cb.checked) cb.checked = true
+          })
+          this.settings.enabledSources = [...sources]
+          controller.settings = this.settings
+          this._persistAndReloadSources()
+        })
+
+        controls.querySelector('[data-action="none"]').addEventListener("click", () => {
+          sources.forEach(s => {
+            const cb = document.getElementById(`src-${s}`)
+            if (cb) cb.checked = false
+          })
+          this.settings.enabledSources = null
+          controller.settings = this.settings
+          this._persistAndReloadSources()
+        })
+      }
+
+      // If map data was already rendered before we got the sources list,
+      // apply the filter now.
+      this.reapplySourceFilterIfNeeded()
+
+      const enabled = (this.settings.enabledSources || []).slice()
+      const enabledSet = new Set(enabled)
+
+      // Import color helper (dynamic import to avoid circular / bundle issues)
+      let getSourceColor
+      try {
+        ({ getSourceColor } = await import("maps_maplibre/utils/source_colors.js"))
+      } catch (_) {
+        getSourceColor = (s) => '#6b7280'
+      }
+
+      sources.forEach((src) => {
+        const id = `src-${src}`
+        const color = getSourceColor(src)
+        const label = document.createElement("label")
+        label.className = "cursor-pointer flex items-center gap-2 px-2 py-0.5 rounded hover:bg-base-200 text-sm"
+        label.innerHTML = `
+          <input type="checkbox" class="checkbox checkbox-xs" id="${id}" ${enabledSet.has(src) ? "checked" : ""} />
+          <span class="w-3 h-3 rounded-full flex-shrink-0" style="background-color: ${color}; border: 1px solid rgba(0,0,0,0.1)"></span>
+          <span class="font-medium">${src}</span>
+        `
+        const input = label.querySelector("input")
+        input.addEventListener("change", async () => {
+          let current = (this.settings.enabledSources || []).slice()
+          if (input.checked) {
+            if (!current.includes(src)) current.push(src)
+          } else {
+            current = current.filter((s) => s !== src)
+          }
+          this.settings.enabledSources = current.length ? current : null
+          controller.settings = this.settings
+          // Persist via the imported SettingsManager (already in scope in most builds)
+          try {
+            if (typeof SettingsManager !== "undefined" && SettingsManager.update) {
+              await SettingsManager.update({ enabled_sources: this.settings.enabledSources })
+            }
+          } catch (e) { console.warn("Could not persist enabledSources", e) }
+
+          // Refresh data with new filter (sources affect the API query, so full data reload is safest)
+          this._persistAndReloadSources()
+        })
+        list.appendChild(label)
+      })
+    } catch (e) {
+      console.warn("[Settings] fetchSources failed", e)
+      container.style.display = "none"
+    }
+  }
+
+  /**
+   * Re-apply the current source filter to an already-loaded points layer.
+   * Useful after async sources fetch completes if the map data was loaded first.
+   */
+  reapplySourceFilterIfNeeded() {
+    const controller = this.controller
+    const pointsLayer = controller.layerManager?.getLayer?.("points")
+    if (pointsLayer?.filterBySources && this.settings?.enabledSources) {
+      pointsLayer.filterBySources(this.settings.enabledSources)
+    }
+  }
+
+  async _persistAndReloadSources() {
+    const controller = this.controller
+    try {
+      if (typeof SettingsManager !== "undefined" && SettingsManager.update) {
+        await SettingsManager.update({ enabled_sources: this.settings.enabledSources })
+      }
+    } catch (e) { console.warn("Could not persist enabledSources", e) }
+
+    if (controller.dataLoader) controller.dataLoader.updateSettings(this.settings)
+    if (typeof controller.loadMapData === "function") {
+      controller.loadMapData({ showLoading: false }).catch(() => {})
+    } else if (controller.mapDataManager) {
+      controller.mapDataManager.loadMapData(controller.startDateValue, controller.endDateValue, { showLoading: false }).catch(() => {})
     }
   }
 }

@@ -164,7 +164,8 @@ export default class extends Controller {
 
   /**
    * Handle new point
-   * Point data is broadcast as: [lat, lon, battery, altitude, timestamp, velocity, id, country_name]
+   * Point data (legacy 8 elems): [lat, lon, battery, altitude, timestamp, velocity, id, country_name]
+   * New (9 elems): ... + source
    */
   handleNewPoint(pointData) {
     const mapsController = this.mapsV2Controller
@@ -173,8 +174,8 @@ export default class extends Controller {
       return
     }
 
-    const [lat, lon, battery, altitude, timestamp, velocity, id, countryName] =
-      pointData
+    const [lat, lon, battery, altitude, timestamp, velocity, id, countryName, source] =
+      pointData.length >= 9 ? pointData : [...pointData, null]
 
     const pointsLayer = mapsController.layerManager?.getLayer("points")
     if (!pointsLayer) {
@@ -186,9 +187,9 @@ export default class extends Controller {
       type: "FeatureCollection",
       features: [],
     }
-    const features = [...(currentData.features || [])]
+    let features = [...(currentData.features || [])]
 
-    features.push({
+    const newFeature = {
       type: "Feature",
       geometry: {
         type: "Point",
@@ -203,8 +204,15 @@ export default class extends Controller {
         timestamp: timestamp,
         velocity: parseFloat(velocity) || null,
         country_name: countryName || null,
+        source: source || null,
       },
-    })
+    }
+
+    // Client-side source filter for realtime points
+    const enabled = mapsController.settings?.enabledSources
+    if (!enabled || enabled.length === 0 || !newFeature.properties.source || enabled.includes(newFeature.properties.source)) {
+      features.push(newFeature)
+    }
 
     pointsLayer.update({
       type: "FeatureCollection",

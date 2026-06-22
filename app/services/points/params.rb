@@ -30,7 +30,8 @@ class Points::Params
         course:             column_safe_decimal(point[:properties][:course]),
         motion_data:        Points::MotionDataExtractor.from_overland_properties(point[:properties]),
         raw_data:           point,
-        user_id:            user_id
+        user_id:            user_id,
+        source:             point[:properties][:source] || "api"
       }
       attrs[:altitude_decimal] = altitude_value if Point.altitude_decimal_supported?
       attrs

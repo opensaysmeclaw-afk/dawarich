@@ -13,7 +13,8 @@ class Api::SlimPointSerializer
       timestamp:    point.timestamp,
       velocity:     point.velocity,
       country_name: point.country_name,
-      tracker_id:   point.tracker_id
+      tracker_id:   point.tracker_id,
+      source:       point.source
     }
   end
 

@@ -1,6 +1,7 @@
 import { Toast } from "maps_maplibre/components/toast"
 import { getMarkerStrokeColor } from "../utils/marker_theme"
 import { BaseLayer } from "./base_layer"
+import { getSourceColorExpression } from "../utils/source_colors.js"
 
 /**
  * Points layer for displaying individual location points
@@ -12,6 +13,7 @@ export class PointsLayer extends BaseLayer {
     this.apiClient = options.apiClient
     this.layerManager = options.layerManager
     this.styleName = options.styleName
+    this.enabledSources = options.enabledSources || null
     this.isDragging = false
     this.hasMoved = false
     this.justDragged = false
@@ -49,13 +51,33 @@ export class PointsLayer extends BaseLayer {
           "circle-sort-key": ["to-number", ["get", "timestamp"]],
         },
         paint: {
-          "circle-color": "#3b82f6",
+          "circle-color": getSourceColorExpression(),
           "circle-radius": 6,
           "circle-stroke-width": 2,
           "circle-stroke-color": getMarkerStrokeColor(this.styleName),
         },
       },
     ]
+  }
+
+  /**
+   * Filter the current points data to only those whose source is in the enabled list.
+   * Called when user toggles Data Sources checkboxes.
+   */
+  filterBySources(enabledSources) {
+    if (!this.data || !this.data.features) return
+    if (!enabledSources || enabledSources.length === 0) {
+      // show all (restore from last full if we had snapshot, else no-op)
+      return
+    }
+    const allowed = new Set(enabledSources)
+    const before = this.data.features.length
+    this.data.features = this.data.features.filter((f) => {
+      const s = f.properties && f.properties.source
+      return !s || allowed.has(s)
+    })
+    const src = this.map.getSource(this.sourceId)
+    if (src) src.setData(this.data)
   }
 
   /**
@@ -243,6 +265,11 @@ export class PointsLayer extends BaseLayer {
    */
   add(data) {
     super.add(data)
+
+    // Apply source filter immediately on add if we were constructed with enabledSources
+    if (this.enabledSources && this.enabledSources.length > 0) {
+      this.filterBySources(this.enabledSources)
+    }
 
     // Wait for next tick to ensure layers are fully added before enabling dragging
     setTimeout(() => {

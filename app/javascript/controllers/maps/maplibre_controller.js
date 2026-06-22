@@ -54,6 +54,9 @@ export default class extends Controller {
     "stayMaxGapMinutesValue",
     "gpsAccuracyThresholdValue",
     "gpsFilteringToggle",
+    // Data sources (SourceLister feature)
+    "sourcesContainer",
+    "sourcesList",
     // Search
     "searchInput",
     "searchResults",
